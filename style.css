@@ -44,13 +44,17 @@ button {
 }
 
 .btn-logout {
-  background: #555555;
-  display: none;
-  margin: 15px auto 0 auto;
+  background-color: #dc3545;
+  color: #ffffff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
 }
 
 .btn-logout:hover {
-  background: #333333;
+  background-color: #c82333;
 }
 
 .status {
