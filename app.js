@@ -4,9 +4,12 @@ const REDIRECT_URI = "https://github.yourcookie.site/auth/callback.html";
 const ZENDESK_TOKEN_URL = "https://auth.yourcookie.site/api/zendesk/token";
 const SESSION_ME_URL = "https://auth.yourcookie.site/api/session/me";
 const LOGOUT_URL = "https://auth.yourcookie.site/api/session/logout";
+const AUTH0_CLIENT_ID = "jbn9iveVlVrpVQbizSrbQTxmT80IAkfp";
+const AUTH0_DOMAIN = "dev-cookie-co-site.us.auth0.com";
 
 // DOM Elements
 const loginButton = document.getElementById("shopify-login");
+const oktaLoginButton = document.getElementById("okta-login");
 const logoutBtn = document.getElementById("logout-btn");
 const status = document.getElementById("status");
 const userSessionDiv = document.getElementById("user-session");
@@ -76,11 +79,38 @@ function authenticateZendesk() {
   });
 }
 
-// 3. Initialize Page UI & Event Listeners
+
+//3. Okta Oauth Flow 
+async function loginWithAuth0() {
+  const state = randomString(32);
+  const codeVerifier = randomString(64);
+  const codeChallenge = await createCodeChallenge(codeVerifier);
+
+  sessionStorage.setItem("auth0_state", state);
+  sessionStorage.setItem("auth0_code_verifier", codeVerifier);
+  sessionStorage.setItem("auth_provider", "okta");
+
+  const authUrl = new URL(`https://${AUTH0_DOMAIN}/authorize`);
+  authUrl.searchParams.set("client_id", AUTH0_CLIENT_ID);
+  authUrl.searchParams.set("response_type", "code");
+  authUrl.searchParams.set("redirect_uri", REDIRECT_URI);
+  authUrl.searchParams.set("scope", "openid profile email");
+  authUrl.searchParams.set("state", state);
+  authUrl.searchParams.set("code_challenge", codeChallenge);
+  authUrl.searchParams.set("code_challenge_method", "S256");
+
+  window.location.href = authUrl.toString();
+}
+
+// 4. Initialize Page UI & Event Listeners
 document.addEventListener("DOMContentLoaded", async () => {
   // Attach Login Event
   if (loginButton) {
     loginButton.addEventListener("click", loginWithShopify);
+  }
+
+  if(oktaLoginButton) {
+    oktaLoginButton.addEventListener("click",loginWithAuth0);
   }
 
   // Attach Logout Event
