@@ -69,30 +69,36 @@
         return;
       }
 
-      // 2. Identify active provider from sessionStorage
-      const provider = sessionStorage.getItem('auth_provider') || 'shopify';
+      // 2. Identify the provider by the state returned by the OAuth provider.
+      // The auth_provider marker can be stale when a user retries with another
+      // provider, so it must not decide which state value is trusted.
       const redirectUri = window.location.origin + window.location.pathname;
+      const transactions = [
+        {
+          provider: 'shopify',
+          savedState: sessionStorage.getItem('shopify_state'),
+          codeVerifier: sessionStorage.getItem('shopify_code_verifier'),
+          backendEndpoint: 'https://auth.yourcookie.site/api/shopify/callback'
+        },
+        {
+          provider: 'okta',
+          savedState: sessionStorage.getItem('auth0_state'),
+          codeVerifier: sessionStorage.getItem('auth0_code_verifier'),
+          backendEndpoint: 'https://auth.yourcookie.site/api/okta/callback'
+        }
+      ];
+      const transaction = transactions.find(
+        item => item.savedState && returnedState && item.savedState === returnedState
+      );
 
-      let codeVerifier;
-      let savedState;
-      let backendEndpoint;
-
-      if (provider === 'okta') {
-        savedState = sessionStorage.getItem('auth0_state');
-        codeVerifier = sessionStorage.getItem('auth0_code_verifier');
-        backendEndpoint = 'https://auth.yourcookie.site/api/okta/callback';
-      } else {
-        savedState = sessionStorage.getItem('shopify_state');
-        codeVerifier = sessionStorage.getItem('shopify_code_verifier');
-        backendEndpoint = 'https://auth.yourcookie.site/api/shopify/callback';
-      }
-
-      // 3. Client-Side State Check
-      if (savedState && returnedState !== savedState) {
+      // Fail closed if this tab has no matching OAuth transaction.
+      if (!transaction || !transaction.codeVerifier) {
         statusTitle.textContent = 'Security Check Failed';
-        statusDesc.textContent = 'OAuth state mismatch detected.';
+        statusDesc.textContent = 'OAuth state could not be verified in this browser tab. Start sign-in again in this tab.';
         return;
       }
+
+      const { codeVerifier, backendEndpoint } = transaction;
 
       // 4. Exchange Code at Vercel Backend
       try {
